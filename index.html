@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3b2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Reembolso" />
+  <title>Reembolso de Notinhas</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">Reembolso de notinhas</p>
+        <p class="hero-sub">Despesas pagas do próprio bolso</p>
+      </div>
+      <button id="installBtn" class="chip hidden" type="button">Instalar</button>
+    </div>
+
+    <div class="month-nav">
+      <button id="prevMonth" class="nav-btn" type="button" aria-label="Mês anterior">‹</button>
+      <label class="month-label">
+        <span id="monthName">—</span>
+        <input id="monthFilter" type="month" aria-label="Mês do relatório" />
+      </label>
+      <button id="nextMonth" class="nav-btn" type="button" aria-label="Próximo mês">›</button>
+    </div>
+
+    <div class="hero-total">
+      <span>Total do mês</span>
+      <strong id="monthTotal">R$ 0,00</strong>
+      <small><b id="expenseCount">0</b> notinha(s)</small>
+    </div>
+    <div id="categoryTotals" class="category-totals"></div>
+
+    <button id="reportBtn" class="report-cta" type="button">
+      <span>📄</span> Gerar PDF do mês
+    </button>
+  </header>
+
+  <main class="container">
+    <div id="monthHint" class="month-hint hidden"></div>
+
+    <section>
+      <div class="section-head">
+        <h2>Notinhas</h2>
+      </div>
+      <div id="expensesList" class="expenses-list empty">Nenhuma notinha neste mês.</div>
+    </section>
+
+    <section class="card backup">
+      <h2>Backup</h2>
+      <p class="hint">As notinhas ficam só neste aparelho. Exporte um backup de vez em quando para não perder nada.</p>
+      <div class="grid two">
+        <button id="exportBtn" class="secondary" type="button">Exportar backup</button>
+        <button id="importBtn" class="secondary" type="button">Importar backup</button>
+      </div>
+      <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
+    </section>
+    <p class="version">versão 2.0</p>
+  </main>
+
+  <button id="addBtn" class="fab" type="button" aria-label="Nova notinha">＋ <span>Nova notinha</span></button>
+
+  <!-- Formulário (folha que sobe de baixo) -->
+  <div id="formSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="sheet-backdrop" data-close-form></div>
+    <div class="sheet-panel">
+      <div class="sheet-grip"></div>
+      <div class="sheet-head">
+        <h2 id="formTitle">Nova notinha</h2>
+        <button class="icon-btn" type="button" data-close-form aria-label="Fechar">✕</button>
+      </div>
+      <input id="editingId" type="hidden" />
+
+      <div class="photo-box">
+        <img id="photoPreview" alt="Prévia da notinha" class="hidden" />
+        <div id="photoPlaceholder" class="photo-placeholder"><span>📷</span>Foto da notinha</div>
+      </div>
+      <div class="grid two">
+        <button id="cameraBtn" class="primary" type="button">Tirar foto</button>
+        <button id="galleryBtn" class="secondary" type="button">Galeria</button>
+      </div>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      <input id="galleryInput" type="file" accept="image/*" class="hidden" />
+
+      <div class="grid two">
+        <label>Data
+          <input id="dateInput" type="date" />
+        </label>
+        <label>Valor
+          <input id="amountInput" inputmode="decimal" placeholder="R$ 0,00" />
+        </label>
+      </div>
+
+      <label>Categoria</label>
+      <div id="categoryChips" class="cat-chips" role="radiogroup" aria-label="Categoria"></div>
+      <input id="categoryInput" type="hidden" value="Refeição" />
+
+      <label>Local / estabelecimento
+        <input id="placeInput" placeholder="Ex.: Posto BR, Restaurante X" />
+      </label>
+
+      <label>Observação
+        <textarea id="noteInput" rows="2" placeholder="Opcional"></textarea>
+      </label>
+
+      <p id="statusText" class="status"></p>
+      <div class="grid two sheet-actions">
+        <button id="clearBtn" class="secondary" type="button">Limpar</button>
+        <button id="saveBtn" class="primary" type="button">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relatório -->
+  <div id="reportModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-bar">
+      <button id="closeReportBtn" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      <div class="modal-bar-text">
+        <strong>Relatório</strong>
+        <small id="pdfInfo">Preparando PDF…</small>
+      </div>
+      <button id="pdfBtn" class="primary" type="button" disabled>Salvar PDF</button>
+    </div>
+    <div class="modal-content">
+      <div id="reportContent" class="report"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
