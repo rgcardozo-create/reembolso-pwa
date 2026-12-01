@@ -1,5 +1,5 @@
-const CACHE = 'reembolso-pwa-v4';
-const FILES = ['./', './index.html', './style.css', './app.js', './jspdf.umd.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'reembolso-pwa-v5';
+const FILES = ['./', './index.html', './style.css', './app.js', './leitor.js', './jspdf.umd.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));

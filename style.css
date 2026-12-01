@@ -167,4 +167,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .report-expense p{margin:0;font-size:13px;color:var(--muted)}
 .report-img{max-width:100%;max-height:420px;display:block;margin:10px auto 0;border-radius:8px;border:1px solid var(--line)}
 
+.link-btn{display:block;margin:-2px auto 10px;border:0;background:none;color:var(--brand);font-weight:700;font-size:14px;padding:4px 8px}
+.segmented{display:flex;gap:6px;max-width:820px;margin:12px auto 0;padding:0 16px}
+.segmented button{flex:1;border:1.5px solid var(--line);background:#fff;color:var(--text);border-radius:12px;padding:9px 8px;font-weight:800;font-size:14px;line-height:1.2}
+.segmented button small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.segmented button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.report-amount{float:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:90;background:#14201b;color:#fff;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:600;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}

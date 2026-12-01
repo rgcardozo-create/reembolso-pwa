@@ -63,7 +63,7 @@
       </div>
       <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
     </section>
-    <p class="version">versão 2.0</p>
+    <p class="version">versão 2.1</p>
   </main>
 
   <button id="addBtn" class="fab" type="button" aria-label="Nova notinha">＋ <span>Nova notinha</span></button>
@@ -83,6 +83,7 @@
         <img id="photoPreview" alt="Prévia da notinha" class="hidden" />
         <div id="photoPlaceholder" class="photo-placeholder"><span>📷</span>Foto da notinha</div>
       </div>
+      <button id="cropToggle" class="link-btn hidden" type="button">Usar foto inteira</button>
       <div class="grid two">
         <button id="cameraBtn" class="primary" type="button">Tirar foto</button>
         <button id="galleryBtn" class="secondary" type="button">Galeria</button>
@@ -129,6 +130,10 @@
       </div>
       <button id="pdfBtn" class="primary" type="button" disabled>Salvar PDF</button>
     </div>
+    <div id="pdfMode" class="segmented" role="group" aria-label="Formato do PDF">
+      <button type="button" data-mode="empresa" aria-pressed="true">Para a empresa<small>só as notinhas</small></button>
+      <button type="button" data-mode="completo" aria-pressed="false">Completo<small>com resumo e totais</small></button>
+    </div>
     <div class="modal-content">
       <div id="reportContent" class="report"></div>
     </div>
@@ -136,6 +141,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="leitor.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

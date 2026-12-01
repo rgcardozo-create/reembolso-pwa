@@ -28,7 +28,7 @@
     placeInput: $('placeInput'), noteInput: $('noteInput'),
     saveBtn: $('saveBtn'), clearBtn: $('clearBtn'), statusText: $('statusText'), expensesList: $('expensesList'), reportBtn: $('reportBtn'),
     reportModal: $('reportModal'), reportContent: $('reportContent'), pdfBtn: $('pdfBtn'), pdfInfo: $('pdfInfo'), closeReportBtn: $('closeReportBtn'),
-    installBtn: $('installBtn'), addBtn: $('addBtn'), toast: $('toast'),
+    installBtn: $('installBtn'), addBtn: $('addBtn'), toast: $('toast'), cropToggle: $('cropToggle'), pdfMode: $('pdfMode'),
     exportBtn: $('exportBtn'), importBtn: $('importBtn'), importInput: $('importInput')
   };
 
@@ -165,18 +165,6 @@
     return {data, width, height};
   }
 
-  function resizeImage(file){
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Erro ao ler a imagem.'));
-      reader.onload = async () => {
-        try{ resolve(toJpeg(await loadImage(reader.result), 1200, 0.72).data); }
-        catch(e){ reject(e); }
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
   function showPhoto(src){
     if(src){
       els.photoPreview.src = src;
@@ -189,18 +177,82 @@
     }
   }
 
+  function readFileAsDataURL(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Erro ao ler a imagem.'));
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  let originalPhoto = '';   // foto sem recorte, para o botão "Usar foto inteira"
+  let readJob = 0;
+  const touched = new Set(); // campos que a pessoa mexeu: a leitura automática não sobrescreve
+
   async function handleImage(input){
     const file = input.files && input.files[0];
     input.value = '';
     if(!file) return;
+    const job = ++readJob;
     try{
       setStatus('Processando foto...', 'ok');
-      currentPhoto = await resizeImage(file);
+      const img = await loadImage(await readFileAsDataURL(file));
+      originalPhoto = toJpeg(img, 1200, 0.72).data;
+      let ocrCanvas = null, cropped = false;
+      if(window.LeitorNotinha){
+        ocrCanvas = window.LeitorNotinha.autoCrop(img, 1800);
+        cropped = ocrCanvas.cropped;
+      }
+      currentPhoto = cropped ? toJpeg(ocrCanvas, 1200, 0.72).data : originalPhoto;
       showPhoto(currentPhoto);
-      setStatus('Foto carregada.', 'ok');
+      els.cropToggle.classList.toggle('hidden', !cropped);
+      els.cropToggle.textContent = 'Usar foto inteira';
+      if(!ocrCanvas) return setStatus('Foto carregada.', 'ok');
+
+      setStatus(cropped ? 'Notinha recortada. Lendo as informações…' : 'Lendo as informações da notinha…', 'ok');
+      const text = await window.LeitorNotinha.ocr(ocrCanvas);
+      if(job !== readJob || els.formSheet.classList.contains('hidden')) return;
+      const found = applyReading(window.LeitorNotinha.interpret(text));
+      setStatus(found.length ? `Preenchido pela foto: ${found.join(', ')}. Confira antes de salvar.` : 'Não consegui ler a notinha. Preencha à mão.', found.length ? 'ok' : 'err');
     }catch(e){
-      setStatus(e.message || 'Erro na foto.', 'err');
+      console.error(e);
+      if(job !== readJob) return;
+      setStatus(currentPhoto ? 'Foto carregada. Não deu para ler a notinha; preencha à mão.' : (e.message || 'Erro na foto.'), currentPhoto ? 'ok' : 'err');
     }
+  }
+
+  function toggleCrop(){
+    if(!originalPhoto) return;
+    const usingOriginal = currentPhoto === originalPhoto;
+    if(usingOriginal && els.cropToggle.dataset.cropped){
+      currentPhoto = els.cropToggle.dataset.cropped;
+      els.cropToggle.textContent = 'Usar foto inteira';
+    }else{
+      els.cropToggle.dataset.cropped = currentPhoto;
+      currentPhoto = originalPhoto;
+      els.cropToggle.textContent = 'Usar recorte';
+    }
+    showPhoto(currentPhoto);
+  }
+
+  // Almoço até 17h59, janta das 18h em diante.
+  function mealFor(hour){ return hour >= 18 ? 'Janta' : 'Almoço'; }
+
+  function applyReading(r){
+    const found = [];
+    const can = (field) => !touched.has(field) && !els.editingId.value;
+    if(r.place && can('place') && !els.placeInput.value.trim()){ els.placeInput.value = r.place; found.push('local'); }
+    if(r.amount > 0 && can('amount') && !els.amountInput.value.trim()){ els.amountInput.value = money(r.amount); found.push('valor'); }
+    if(r.date && can('date')){ els.dateInput.value = r.date; found.push('data'); }
+    if(r.category && can('category')){ setCategory(r.category); found.push('categoria'); }
+    const cat = els.categoryInput.value;
+    if(cat === 'Refeição' && can('note') && !els.noteInput.value.trim()){
+      let hour = r.hour;
+      if(hour === null && els.dateInput.value === todayISO()) hour = new Date().getHours();
+      if(hour !== null){ els.noteInput.value = mealFor(hour) + ' - '; found.push(mealFor(hour).toLowerCase()); }
+    }
+    return found;
   }
 
   // ---------- Formulário ----------
@@ -218,6 +270,11 @@
     els.formTitle.textContent = 'Nova notinha';
     els.editingId.value = '';
     currentPhoto = '';
+    originalPhoto = '';
+    readJob++;
+    touched.clear();
+    els.cropToggle.classList.add('hidden');
+    delete els.cropToggle.dataset.cropped;
     showPhoto('');
     // Lançando num mês passado? Já sugere uma data dentro dele.
     const month = selectedMonth();
@@ -348,6 +405,10 @@
     els.placeInput.value = e.place || '';
     els.noteInput.value = e.note || '';
     currentPhoto = e.photo || '';
+    originalPhoto = '';
+    readJob++;
+    touched.clear();
+    els.cropToggle.classList.add('hidden');
     showPhoto(currentPhoto);
     setStatus('', 'ok');
     openForm();
@@ -372,7 +433,20 @@
     if(!list.length) return toast('Não há notinhas neste mês. Escolha o mês lá em cima.');
     const total = list.reduce((s,e)=>s+Number(e.amount||0),0);
     const monthName = monthLabel(selectedMonth());
-    els.reportContent.innerHTML = `
+    const mode = getPdfMode();
+    els.pdfMode.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    const items = list.map((e,i) => mode === 'completo' ? `
+        <section class="report-expense">
+          <h3>${String(i+1).padStart(2,'0')} · ${escapeHtml(e.place || '')} — ${money(e.amount)}</h3>
+          <p>${formatDate(e.date)} · ${escapeHtml(e.category)}${e.note ? ' · ' + escapeHtml(e.note) : ''}</p>
+          ${e.photo ? `<img class="report-img" src="${escapeHtml(e.photo)}" alt="Comprovante ${i+1}" loading="lazy">` : ''}
+        </section>` : `
+        <section class="report-expense">
+          <h3>${formatDate(e.date)} · ${escapeHtml(e.category)} · ${escapeHtml(e.place || '')}<span class="report-amount">${money(e.amount)}</span></h3>
+          ${e.note ? `<p>${escapeHtml(e.note)}</p>` : ''}
+          ${e.photo ? `<img class="report-img" src="${escapeHtml(e.photo)}" alt="Comprovante ${i+1}" loading="lazy">` : '<p>(sem foto)</p>'}
+        </section>`).join('');
+    els.reportContent.innerHTML = mode === 'completo' ? `
       <h1>Relatório de Reembolso</h1>
       <p class="report-month">${escapeHtml(monthName)}</p>
       <div class="report-summary">
@@ -383,14 +457,7 @@
       <table class="report-table"><tbody>
         ${totalsByCategory(list).map(([c,v]) => `<tr><td>${escapeHtml(c)}</td><td class="num">${money(v)}</td></tr>`).join('')}
       </tbody></table>
-      <h2>Comprovantes</h2>
-      ${list.map((e,i)=>`
-        <section class="report-expense">
-          <h3>${String(i+1).padStart(2,'0')} · ${escapeHtml(e.place || '')} — ${money(e.amount)}</h3>
-          <p>${formatDate(e.date)} · ${escapeHtml(e.category)}${e.note ? ' · ' + escapeHtml(e.note) : ''}</p>
-          ${e.photo ? `<img class="report-img" src="${escapeHtml(e.photo)}" alt="Comprovante ${i+1}" loading="lazy">` : ''}
-        </section>`).join('')}
-    `;
+      <h2>Comprovantes</h2>${items}` : items;
     els.reportModal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     els.reportModal.scrollTop = 0;
@@ -423,7 +490,8 @@
     return jsPdfPromise;
   }
 
-  async function buildPdf(list, ym, onProgress){
+  async function buildPdf(list, ym, onProgress, mode){
+    const full = mode === 'completo';
     const {jsPDF} = await loadJsPdf();
     const doc = new jsPDF({unit: 'mm', format: 'a4', compress: true});
     const W = 210, H = 297, M = 14, CW = W - 2*M;
@@ -437,12 +505,13 @@
       for(let p = 1; p <= n; p++){
         doc.setPage(p);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...muted);
-        doc.text(`Reembolso de notinhas · ${title}`, M, H - 8);
+        if(full) doc.text(`Reembolso de notinhas · ${title}`, M, H - 8);
         doc.text(`Página ${p} de ${n}`, W - M, H - 8, {align: 'right'});
       }
     }
 
-    // --- Página 1: resumo ---
+    // --- Página 1: resumo (só no relatório completo) ---
+    if(full){
     doc.setFillColor(...green); doc.rect(0, 0, W, 34, 'F');
     doc.setTextColor(255,255,255);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
@@ -493,23 +562,26 @@
     if(y > H - 22){ doc.addPage(); y = 20; }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...green);
     doc.text('Total', cols[3], y + 2); doc.text(money(total), W - M, y + 2, {align: 'right'});
+    }
 
     // --- Comprovantes: 2 por página ---
-    const withPhoto = list.map((e, i) => ({e, i})).filter(x => x.e.photo);
+    // Para a empresa: só a foto e a descrição que foi lançada, sem resumo nem numeração.
+    const withPhoto = list.map((e, i) => ({e, i})).filter(x => full ? x.e.photo : true);
     const slotH = (H - 2*M - 10) / 2;
     for(let k = 0; k < withPhoto.length; k++){
       const {e, i} = withPhoto[k];
-      if(k % 2 === 0){ doc.addPage(); }
+      if(k % 2 === 0 && (full || k > 0)){ doc.addPage(); }
       const top = M + (k % 2) * (slotH + 6);
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(20,32,27);
-      const head = doc.splitTextToSize(`${String(i+1).padStart(2,'0')} · ${e.place || ''}`, CW - 40)[0] || '';
+      const head = doc.splitTextToSize(full ? `${String(i+1).padStart(2,'0')} · ${e.place || ''}` : `${formatDate(e.date)} · ${e.category} · ${e.place || ''}`, CW - 40)[0] || '';
       doc.text(head, M, top + 5);
       doc.text(money(e.amount), W - M, top + 5, {align: 'right'});
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...muted);
-      const sub = doc.splitTextToSize(`${formatDate(e.date)} · ${e.category}${e.note ? ' · ' + e.note : ''}`, CW)[0] || '';
+      const sub = doc.splitTextToSize(full ? `${formatDate(e.date)} · ${e.category}${e.note ? ' · ' + e.note : ''}` : (e.note || ''), CW)[0] || '';
       doc.text(sub, M, top + 10);
 
-      try{
+      if(!e.photo){ doc.text('(sem foto)', M, top + 20); }
+      else try{
         const img = toJpeg(await loadImage(e.photo), PDF_IMG_MAX_SIDE, PDF_IMG_QUALITY);
         const boxW = CW, boxH = slotH - 15;
         const r = Math.min(boxW / img.width, boxH / img.height);
@@ -529,7 +601,15 @@
     return doc.output('blob');
   }
 
+  const PDF_MODE_KEY = 'reembolso_pdf_mode';
+  function getPdfMode(){ try{ return localStorage.getItem(PDF_MODE_KEY) === 'completo' ? 'completo' : 'empresa'; }catch(e){ return 'empresa'; } }
+  function setPdfMode(mode){
+    try{ localStorage.setItem(PDF_MODE_KEY, mode); }catch(e){}
+    if(!els.reportModal.classList.contains('hidden')) generateReport();
+  }
+
   async function preparePdf(list, ym){
+    const mode = getPdfMode();
     const job = ++pdfJob;
     pdfFile = null;
     els.pdfBtn.disabled = true;
@@ -537,9 +617,9 @@
     try{
       const blob = await buildPdf(list, ym, (n, t) => {
         if(job === pdfJob) els.pdfInfo.textContent = `Preparando PDF… foto ${n} de ${t}`;
-      });
+      }, mode);
       if(job !== pdfJob) return;
-      pdfFile = new File([blob], `reembolso-${ym}.pdf`, {type: 'application/pdf'});
+      pdfFile = new File([blob], mode === 'completo' ? `reembolso-${ym}-completo.pdf` : `reembolso-${ym}.pdf`, {type: 'application/pdf'});
       els.pdfInfo.textContent = `PDF pronto · ${kb(blob.size)}`;
       els.pdfBtn.disabled = false;
     }catch(e){
@@ -617,9 +697,12 @@
   function on(el, evt, fn){ if(el) el.addEventListener(evt, fn); }
 
   function bind(){
-    on(els.addBtn, 'click', () => { clearForm(); openForm(); });
+    on(els.addBtn, 'click', () => { clearForm(); openForm(); if(window.LeitorNotinha && navigator.onLine) window.LeitorNotinha.preload(); });
     on(els.formSheet, 'click', (ev) => { if(ev.target.closest('[data-close-form]')) closeForm(); });
-    on(els.categoryChips, 'click', (ev) => { const b = ev.target.closest('[data-cat]'); if(b) setCategory(b.dataset.cat); });
+    on(els.categoryChips, 'click', (ev) => { const b = ev.target.closest('[data-cat]'); if(b){ touched.add('category'); setCategory(b.dataset.cat); } });
+    [['dateInput','date'],['amountInput','amount'],['placeInput','place'],['noteInput','note']].forEach(([el, f]) => on(els[el], 'input', () => touched.add(f)));
+    on(els.cropToggle, 'click', toggleCrop);
+    on(els.pdfMode, 'click', (ev) => { const b = ev.target.closest('[data-mode]'); if(b) setPdfMode(b.dataset.mode); });
     on(els.cameraBtn, 'click', () => els.photoInput.click());
     on(els.galleryBtn, 'click', () => els.galleryInput.click());
     on(els.photoInput, 'change', () => handleImage(els.photoInput));
