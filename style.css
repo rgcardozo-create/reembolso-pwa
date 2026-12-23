@@ -174,3 +174,21 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .segmented button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
 .report-amount{float:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:90;background:#14201b;color:#fff;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:600;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+
+/* ---------- Política de reembolso ---------- */
+.hero-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px auto 0}
+.hero-split div{background:rgba(255,255,255,.12);border-radius:14px;padding:9px 10px;text-align:center}
+.hero-split span{display:block;font-size:12px;opacity:.8}
+.hero-split strong{font-size:19px;font-variant-numeric:tabular-nums}
+label.check{display:flex;align-items:center;gap:8px;font-weight:600}
+label.check input{width:20px;height:20px;flex:none;margin:0}
+label.check small{color:var(--muted);font-weight:500}
+.policy-preview{background:var(--brand-soft);color:var(--brand-dark);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.policy-preview:empty{display:none}
+.policy-preview b{font-variant-numeric:tabular-nums}
+.policy-preview small{display:block;color:var(--muted);margin-top:2px}
+.expense-split{font-size:12.5px;margin-top:3px;color:var(--brand-dark)}
+.expense-split .own{color:var(--danger)}
+.rules{margin-top:4px}
+.hint.small{font-size:12px;margin-top:10px}
+.report-reimb{color:var(--brand-dark)!important;margin-top:2px!important}

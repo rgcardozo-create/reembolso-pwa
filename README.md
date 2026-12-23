@@ -10,5 +10,10 @@ Publicado na Vercel: https://reembolsopwa.vercel.app
 - Ao tirar a foto, `leitor.js` recorta a notinha e lê o texto no próprio aparelho (Tesseract, pasta `ocr/`, licença Apache 2.0),
   preenchendo local, valor, data e categoria. Refeição antes das 18h vira "Almoço", a partir das 18h "Janta".
 
+- **Regras de reembolso de alimentação** (política da empresa): em cada refeição escolha onde estava
+  (Grande Vitória, Viagem, SP/RJ/Salvador) e qual refeição (café, almoço, jantar). O app mostra quanto a empresa
+  reembolsa e quanto fica por sua conta. Almoço em dia útil desconta o ticket do dia (ticket mensal ÷ dias úteis,
+  editável em "Regras de reembolso"). Fim de semana e feriados nacionais são marcados sozinhos como dia sem ticket.
+
 ## Publicar
 Na Vercel: Add New → Project → importar este repositório → Framework "Other", sem build. Ou arrastar a pasta em vercel.com/new.

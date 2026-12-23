@@ -33,9 +33,13 @@
     </div>
 
     <div class="hero-total">
-      <span>Total do mês</span>
+      <span>Total gasto no mês</span>
       <strong id="monthTotal">R$ 0,00</strong>
       <small><b id="expenseCount">0</b> notinha(s)</small>
+    </div>
+    <div class="hero-split">
+      <div><span>Empresa reembolsa</span><strong id="companyTotal">R$ 0,00</strong></div>
+      <div><span>Por sua conta</span><strong id="ownTotal">R$ 0,00</strong></div>
     </div>
     <div id="categoryTotals" class="category-totals"></div>
 
@@ -55,6 +59,25 @@
     </section>
 
     <section class="card backup">
+      <h2>Regras de reembolso</h2>
+      <p class="hint">O que passar do limite fica por sua conta. Almoço em dia útil desconta o ticket do dia.</p>
+      <div class="grid two">
+        <label>Ticket alimentação por mês
+          <input id="ticketInput" inputmode="decimal" />
+        </label>
+        <label>Dias úteis no mês
+          <input id="workDaysInput" inputmode="numeric" />
+        </label>
+      </div>
+      <p class="hint" id="dailyTicket"></p>
+      <table class="report-table rules">
+        <thead><tr><th></th><th class="num">Café</th><th class="num">Almoço</th><th class="num">Jantar</th></tr></thead>
+        <tbody id="rulesTable"></tbody>
+      </table>
+      <p class="hint small">Grande Vitória: Vitória, Vila Velha, Serra, Cariacica, Viana, Guarapari e Fundão. Fora disso (ex.: Aracruz) é viagem. Jantar: horas extras &gt; 2h ou hospedagem. Café em viagem: hospedagem ou saída antes das 6h.</p>
+    </section>
+
+    <section class="card backup">
       <h2>Backup</h2>
       <p class="hint">As notinhas ficam só neste aparelho. Exporte um backup de vez em quando para não perder nada.</p>
       <div class="grid two">
@@ -63,7 +86,7 @@
       </div>
       <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
     </section>
-    <p class="version">versão 2.1</p>
+    <p class="version">versão 2.2</p>
   </main>
 
   <button id="addBtn" class="fab" type="button" aria-label="Nova notinha">＋ <span>Nova notinha</span></button>
@@ -103,6 +126,15 @@
       <label>Categoria</label>
       <div id="categoryChips" class="cat-chips" role="radiogroup" aria-label="Categoria"></div>
       <input id="categoryInput" type="hidden" value="Refeição" />
+
+      <div id="mealBox">
+        <label>Onde você estava</label>
+        <div id="regionChips" class="cat-chips" role="radiogroup" aria-label="Região"></div>
+        <label>Refeição</label>
+        <div id="mealChips" class="cat-chips" role="radiogroup" aria-label="Refeição"></div>
+        <label class="check"><input id="dayOffInput" type="checkbox" /> Fim de semana, feriado ou plantão <small>(dia sem ticket)</small></label>
+        <div id="policyPreview" class="policy-preview"></div>
+      </div>
 
       <label>Local / estabelecimento
         <input id="placeInput" placeholder="Ex.: Posto BR, Restaurante X" />

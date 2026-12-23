@@ -1,4 +1,4 @@
-const CACHE = 'reembolso-pwa-v5';
+const CACHE = 'reembolso-pwa-v6';
 const FILES = ['./', './index.html', './style.css', './app.js', './leitor.js', './jspdf.umd.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
